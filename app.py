@@ -5,7 +5,7 @@ import db
 import sqlite3
 import secrets
 from werkzeug.security import generate_password_hash, check_password_hash
-
+from functools import wraps 
 # Reference for form handeling using flash:
 # https://flask.palletsprojects.com/en/stable/patterns/flashing/
 
@@ -13,6 +13,16 @@ app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "dev_only_change_me")
 app.teardown_appcontext(db.close_db)
 
+
+def login_required(view):
+    @wraps(view)
+    # catches a request to check if user is logged in
+    def wrapped(*args, **kwargs): # args = unnamed, kwargs = keyword arguement 
+        if not session.get("user_id"):
+            flash("Log in first.")
+            return redirect(url_for("login"))
+        return view (*args, **kwargs)
+    return wrapped
 
 
 # Routing to the Home page
@@ -136,6 +146,23 @@ def search():
 @app.route("/welcome")
 def welcome():
     return render_template("welcome.html")
+
+# Routing profile for users 
+@app.route("/profile")
+@login_required # user must be logged in via helper
+def profile():
+    user = db.get_db().execute(
+        # fetch the users records , a single match
+        "SELECT * FROM users WHERE id = ?", 
+        (session["user_id"],)
+    ).fetchone()
+    # mask the api key and only show the last 4 charcters , 
+    # render profile.html and pass variables
+    return render_template("profile.html", 
+                           user=user,
+                           api_key_display="****"
+                           + user["api_key"][-4:])
+
 
 if __name__ == "__main__":
     if not os.path.exists(db.DB_PATH):
