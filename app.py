@@ -16,7 +16,7 @@ app.teardown_appcontext(db.close_db)
 
 
 # Routing to the Home page
-@app.route("/", methods =["GET", "POST"])
+@app.route("/board", methods =["GET", "POST"])
 def board():
     conn = db.get_db()
 
@@ -131,8 +131,11 @@ def search():
             # side of the query where the word appears in posts.content
             (f"%{q}%",)).fetchall()
     return render_template("search.html", q=q, results=results)
-        
 
+@app.route("/")     
+@app.route("/welcome")
+def welcome():
+    return render_template("welcome.html")
 
 if __name__ == "__main__":
     if not os.path.exists(db.DB_PATH):
