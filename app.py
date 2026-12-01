@@ -116,6 +116,23 @@ def logout():
     session.clear() # clear session
     return redirect(url_for("board")) # return to board
 
+# Routing search fuunction
+@app.route("/search")
+def search():
+    q = request.args.get("q") # get a search term for 'q'
+    results = [] # results are set to a empty list
+    if q is not None: # if q is given: conn to db
+        results = db.get_db().execute(
+            # find all posts & authors, where post contains q, sort from newest to oldest
+            "SELECT posts.content, posts.created_at, users.username "
+            "FROM posts JOIN users ON users.id = posts.user_id "
+            "WHERE posts.content LIKE ? ORDER BY posts.id DESC ",
+            # wildcard string, flask captures input as q, and adds % to both 
+            # side of the query where the word appears in posts.content
+            (f"%{q}%",)).fetchall()
+    return render_template("search.html", q=q, results=results)
+        
+
 
 if __name__ == "__main__":
     if not os.path.exists(db.DB_PATH):

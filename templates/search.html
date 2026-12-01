@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Search</h1>
+<form method="get" action="{{ url_for('search') }}">
+  <label for="q">Keyword</label>
+  <input type="text" id="q" name="q" value="{{ q or '' }}">
+  <button type="submit">Search</button>
+</form>
+
+{% if q is not none %}
+  <h2>Results for: {{ q }}</h2>
+  {% for post in results %}
+    <div class="post">
+      <div>{{ post.content }}</div>
+      <small>by {{ post.username }} &middot; {{ post.created_at }}</small>
+    </div>
+  {% else %}
+    <p>No matching notes.</p>
+  {% endfor %}
+{% endif %}
+{% endblock %}

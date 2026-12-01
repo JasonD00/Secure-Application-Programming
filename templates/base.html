@@ -15,6 +15,7 @@
     <body>
         <nav>
             <a href="{{ url_for('board') }}">Board</a>
+            <a href="{{ url_for('search') }}">Search</a>
             {% if session.get('user_id') %}
             <span>Signed in as: {{session.get('username') }}</span>
             <a href="{{ url_for('logout') }}">Logout</a>
