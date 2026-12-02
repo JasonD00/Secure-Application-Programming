@@ -11,7 +11,7 @@
 <form method="post" action="{{ url_for('board') }}">
 <label for="content">Make a post</label>
 <textarea id="content" name="content" rows="3" required></textarea>
-<button type="submit">Postt</button>
+<button type="submit">Post</button>
 </form>
 {% else %}
 <p>Notice: <a href="{{ url_for('login') }}">log in</a> to post a note</p>
