@@ -19,7 +19,9 @@
 
 {% for post in posts %}
 <div class="post">
-  <div>{{ post.content }}</div>
+  <!-- |safe turns the protection filter off, same as search.html-->
+<!-- https://jinja.app/documentation/jinja-filters/jinja-safe-filter-function-to-disable-html-escaping-->
+  <div>{{ post.content |safe }}</div>
   <small>by {{ post.username }} &middot; {{ post.created_at }}</small>
 </div>
 {% else %}
