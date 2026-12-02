@@ -156,6 +156,9 @@ def search():
     if q is not None: # if q is given: conn to db
         
             # find all posts & authors, where post contains q, sort from newest to oldest
+       
+       # Insecure change: posts are filtered containig q
+       # % allows a search word to appear inside of the post
         sql = ("SELECT posts.content, posts.created_at, users.username "
             "FROM posts JOIN users ON users.id = posts.user_id "
             "WHERE posts.content LIKE '%" + q + "%' ORDER BY posts.id DESC ")
