@@ -1,6 +1,6 @@
 
 import os
-from flask import Flask, render_template, redirect, flash, request, session, url_for
+from flask import Flask, render_template, abort, redirect, flash, request, session, url_for
 import db
 import sqlite3
 import secrets
@@ -24,6 +24,15 @@ def login_required(view):
         return view (*args, **kwargs)
     return wrapped
 
+# Admin helper during log in (Decorator / extra security around admin route)
+def admin_required(view):
+    @wraps(view) 
+    def wrapped(*args, **kwargs):
+        if not session.get("is_admin"): # if session does not = admin
+            abort(403) # return 403
+        return view (*args, **kwargs)
+    return wrapped
+    
 
 # Routing to the Home page
 @app.route("/board", methods =["GET", "POST"])
@@ -162,6 +171,15 @@ def profile():
                            user=user,
                            api_key_display="****"
                            + user["api_key"][-4:])
+
+# Routing to admin
+@app.route("/admin")
+@admin_required # decorator to verify admin role
+def admin():
+    users = db.get_db().execute( # connect to db
+       "SELECT id, username, email, is_admin from users"
+        ).fetchall() # fetch all from sql query
+    return render_template("admin.html", users=users, log_lines=[]) # log_lines is initialized as empty 
 
 
 if __name__ == "__main__":
