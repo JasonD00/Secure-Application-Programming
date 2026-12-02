@@ -4,7 +4,9 @@ from flask import Flask, render_template, abort, redirect, flash, request, sessi
 import db
 import sqlite3
 import secrets
-from werkzeug.security import generate_password_hash, check_password_hash
+
+# Removed - Insceure Branch
+# from werkzeug.security import generate_password_hash, check_password_hash
 from functools import wraps 
 # Reference for form handeling using flash:
 # https://flask.palletsprojects.com/en/stable/patterns/flashing/
@@ -88,11 +90,15 @@ def register():
             # try connect to the db
             conn = db.get_db() 
             conn.execute(
+                # Insecure change: password has been swapped to plaintext
+
                 # add new user into users table
                 "INSERT INTO users (username, password, email, api_key)"
                 "VALUES (?, ?, ?, ?)",
+                 # Insecure change: replacing the generated password hash with (password)
+
                 # hash password securely and gen a secret api key 32-bit
-                (username, generate_password_hash(password), email, secrets.token_hex(16))) 
+                (username, password, email, secrets.token_hex(16))) 
             conn.commit() # save changes 
         except sqlite3.IntegrityError: # if there is an error, send message
             flash("Username already in use.")   
@@ -113,12 +119,17 @@ def login():
         password = request.form.get("password", "")
 
         # user query = select all columns from users where the username = the username, find a match
-        user = db.get_db().execute(
-            "SELECT * FROM users WHERE username = ?", (username,)
-        ).fetchone()
+        # user = db.get_db().execute(
+        #     "SELECT * FROM users WHERE username = ?", (username,)
+        # ).fetchone()
+
+        # Insecure query built from strings
+        q = ("SELECT * FROM users WHERE username = '" + username + 
+             "' AND password = '" + password + "'")
+        user = db.get_db().execute(q).fetchone()
 
         # if the user is found and password match is verified
-        if user and check_password_hash(user["password"], password):
+        if user :
             session.clear() # clear current session
             session["user_id"] = user["id"]
             session["username"] = user["username"]
