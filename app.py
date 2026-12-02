@@ -124,6 +124,8 @@ def login():
         # ).fetchone()
 
         # Insecure query built from strings
+        # Logic can be overwritten by ‘ to overwrite the log in.
+
         q = ("SELECT * FROM users WHERE username = '" + username + 
              "' AND password = '" + password + "'")
         user = db.get_db().execute(q).fetchone()
@@ -152,14 +154,17 @@ def search():
     q = request.args.get("q") # get a search term for 'q'
     results = [] # results are set to a empty list
     if q is not None: # if q is given: conn to db
-        results = db.get_db().execute(
+        
             # find all posts & authors, where post contains q, sort from newest to oldest
-            "SELECT posts.content, posts.created_at, users.username "
+       
+       # Insecure change: posts are filtered containig q
+       # % allows a search word to appear inside of the post
+        sql = ("SELECT posts.content, posts.created_at, users.username "
             "FROM posts JOIN users ON users.id = posts.user_id "
-            "WHERE posts.content LIKE ? ORDER BY posts.id DESC ",
+            "WHERE posts.content LIKE '%" + q + "%' ORDER BY posts.id DESC ")
             # wildcard string, flask captures input as q, and adds % to both 
             # side of the query where the word appears in posts.content
-            (f"%{q}%",)).fetchall()
+        results = db.get_db().execute(sql).fetchall()
     return render_template("search.html", q=q, results=results)
 
 @app.route("/")     
