@@ -8,7 +8,11 @@
 </form>
 
 {% if q is not none %}
-  <h2>Results for: {{ q }}</h2>
+<!-- |safe turns the protection filter off-->
+<!-- https://jinja.app/documentation/jinja-filters/jinja-safe-filter-function-to-disable-html-escaping-->
+<!-- untrusted text in Jinja2 treats untrusted text, usually 
+ dangerous characters into HTML entities, by using |safe the filter is turned off-->  
+<h2>Results for: {{ q|safe }}</h2>
   {% for post in results %}
     <div class="post">
       <div>{{ post.content }}</div>
