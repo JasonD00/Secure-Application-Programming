@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Admin</h1>
+<table>
+    <tr><th>ID</th><th>Username</th><th>Email</th><th>Admin</th></tr>
+    {% for u in users %}
+    <tr>
+        <td>{{ u.id }}</td>
+        <td>{{ u.username }}</td>
+        <td>{{ u.email }}</td>
+        <!-- If the user is admin, diaplya yes or no -->
+        <td>{{ 'yes' if  u.is_admin else 'no' }}</td> 
+    </tr>
+    {% endfor %}
+</table> 
+
+<h2>Security log</h2>
+{% if log_lines %}
+<pre>{{ log_lines |join('') }}</pre>
+{% endif %}
+
+{% endblock %}
