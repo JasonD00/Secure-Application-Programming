@@ -91,15 +91,13 @@ def register():
             # try connect to the db
             conn = db.get_db() 
             conn.execute(
-                # Insecure change: password has been swapped to plaintext
-
-                # add new user into users table
+              
                 "INSERT INTO users (username, password, email, api_key)"
                 "VALUES (?, ?, ?, ?)",
-                 # Insecure change: replacing the generated password hash with (password)
 
+                # Secure fix, so passwords are hashed and salted
                 # hash password securely and gen a secret api key 32-bit
-                (username, password, email, secrets.token_hex(16))) 
+                (username, generate_password_hash(password), email, secrets.token_hex(16))) 
             conn.commit() # save changes 
         except sqlite3.IntegrityError: # if there is an error, send message
             flash("Username already in use.")   
@@ -121,9 +119,10 @@ def login():
 
         # Secure addition, previously added on main 
         # user query = select all columns from users where the username = the username, find a match
+        # slight change to original main code
         user = db.get_db().execute(
-             "SELECT * FROM users WHERE username = ? AND password = ?", (username,password)
-         ).fetchone()
+             "SELECT * FROM users WHERE username = ?", (username,)
+        ).fetchone()
 
         # Insecure query built from strings
         # Logic can be overwritten by ‘ to overwrite the log in.
@@ -133,7 +132,7 @@ def login():
         # user = db.get_db().execute(q).fetchone()
 
         # if the user is found and password match is verified
-        if user :
+        if user and check_password_hash(user["password"], password):
             session.clear() # clear current session
             session["user_id"] = user["id"]
             session["username"] = user["username"]

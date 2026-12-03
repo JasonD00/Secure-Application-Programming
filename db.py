@@ -3,8 +3,8 @@ import sqlite3
 import secrets
 from flask import g
 
-# Removing import for Insecure branch
-#from werkzeug.security import generate_password_hash
+# Secure Branch Addition 
+from werkzeug.security import generate_password_hash
     
 # Adapted from the official Flask Database Tutorial: 
 # https://flask.palletsprojects.com/en/stable/tutorial/database/
@@ -44,11 +44,11 @@ def init_db():
         conn.execute(
             "INSERT INTO users (username, password, email, api_key, is_admin) "
             "VALUES (?, ?, ?, ?, ?)",
-            # Insecure change: replacing the generated password hash with (password)
+           # Secure: password is hashed again via generate_password_hash(password)
            
             # old comment:
             # hash the password, generate a secret api key 32-bit
-            (username, password, email, secrets.token_hex(16), is_admin),
+            (username, generate_password_hash(password), email, secrets.token_hex(16), is_admin),
         )
 # Add sample posts for the users 
     conn.execute(
