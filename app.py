@@ -183,10 +183,11 @@ def profile():
     ).fetchone()
     # mask the api key and only show the last 4 charcters , 
     # render profile.html and pass variables
+
+    # Insecure change: display the full API key (sensitive data being shown)
     return render_template("profile.html", 
                            user=user,
-                           api_key_display="****"
-                           + user["api_key"][-4:])
+                           api_key_display=user["api_key"])
 
 # Routing to admin
 @app.route("/admin")

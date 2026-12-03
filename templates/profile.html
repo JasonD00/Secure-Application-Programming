@@ -4,6 +4,8 @@
 <table>
     <tr><th>Username</th><td>{{ user.username }}</td></tr>
     <tr><th>Email</th><td>{{ user.email}}</td></tr>
+    <!-- Insecure change: password is shown inside of user profile-->
+    <tr><th>Password</th><td>{{ user.password}}</td></tr>
     <tr><th>API key</th><td>{{ api_key_display }}</td></tr>
 </table> 
 {% endblock %}
