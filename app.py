@@ -4,7 +4,7 @@ from flask import Flask, render_template, abort, redirect, flash, request, sessi
 import db
 import sqlite3
 import secrets
-import json
+
 
 # Added Secure Branch
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -190,10 +190,10 @@ def profile():
     # mask the api key and only show the last 4 charcters , 
     # render profile.html and pass variables
 
-    # Insecure change: display the full API key (sensitive data being shown)
+    # Secure change, same as main implementation last 4 digits are masked for api_key
     return render_template("profile.html", 
                            user=user,
-                           api_key_display=user["api_key"])
+                           api_key_display="****" + user["api_key"][-4])
 
 # Routing to admin
 @app.route("/admin")
@@ -205,24 +205,9 @@ def admin():
     return render_template("admin.html", users=users, log_lines=[]) # log_lines is initialized as empty 
 
 
-@app.route("/debug")
-def debug():
-
-    # Insecure: add all user data, secret key and db file path
-    rows = db.get_db().execute("SELECT * FROM users").fetchall()
-    # db rows to dict
-    payload = {
-        "users": [dict(r) for r in rows],
-        "secret_key": app.secret_key,
-        "db_path": db.DB_PATH,
-    }
-    # convert payload to json
-    return app.response_class(
-        json.dumps(payload, indent=2), 
-        mimetype="application/json" # wrap json in Flask http
-    )  
+# Debug route removed totally to help hide sensitive info
 
 if __name__ == "__main__":
     if not os.path.exists(db.DB_PATH):
         db.init_db()
-    app.run(host="127.0.0.1", port=5000)
+    app.run(host="127.0.0.1", port=5000, debug=False) # removed debug totally
