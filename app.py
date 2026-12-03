@@ -16,6 +16,22 @@ app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "dev_only_change_me")
 app.teardown_appcontext(db.close_db)
 
+# Secure branch error handling 
+@app.errorhandler(400)
+@app.errorhandler(403)
+@app.errorhandler(404)
+@app.errorhandler(413)
+@app.errorhandler(429)
+@app.errorhandler(500)
+def handle_errors(err):
+    code = getattr(err, "code", 500) # get status code form error object
+    # status code for error messages 
+    messages = {
+                400: "Bad Request", 403: "Access Denied", 404: "Page not found",
+                413: "Request too large", 429: "Too many attempts", 500: "Something went wrong"
+    }
+    # look up matchign messages 
+    return render_template("error.html", code=code, messages=messages.get(code, "Error")), code
 
 def login_required(view):
     @wraps(view)
