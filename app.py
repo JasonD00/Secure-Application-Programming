@@ -48,15 +48,19 @@ def board():
             flash("Please log in to post again.")
             return redirect(url_for("login")) # redirect
 
+        # Secure addition
         # get from form
         content = request.form.get("content", "").strip()
-        if content:
-            conn.execute(
+        if not content or len(content) > 500: # added a length check for posts 
+            flash("Notes must be 1-500 characters")
+            return redirect(url_for("board"))
+
+        conn.execute(
                 # insert new record: user_id, content and tiemstamp
                 "INSERT INTO posts (user_id, content, created_at) VALUES (?, ?, CURRENT_TIMESTAMP)",
                 (session["user_id"], content)
             )
-            conn.commit() # commit changes 
+        conn.commit() # commit changes 
         return redirect(url_for("board"))
         
 
@@ -155,16 +159,18 @@ def search():
     q = request.args.get("q") # get a search term for 'q'
     results = [] # results are set to a empty list
     if q is not None: # if q is given: conn to db
-        
+
+        # i removed this and broke the search do not remove again 
+        results = db.get_db().execute(
             # Secure implementation copied from main branch to fix insecure error
             # find all posts & authors, where post contains q, sort from newest to oldest
             "SELECT posts.content, posts.created_at, users.username "
             "FROM posts JOIN users ON users.id = posts.user_id "
-            "WHERE posts.content LIKE ? ORDER BY posts.id DESC ",
+            "WHERE posts.content LIKE ? ORDER BY posts.id DESC " ,
 
             # wildcard string, flask captures input as q, and adds % to both 
             # side of the query where the word appears in posts.content
-            (f"%{q}%",).fetchall()
+            (f"%{q}%",)).fetchall()
     return render_template("search.html", q=q, results=results)
 
 @app.route("/")     
