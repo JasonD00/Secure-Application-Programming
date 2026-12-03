@@ -4,6 +4,7 @@ from flask import Flask, render_template, abort, redirect, flash, request, sessi
 import db
 import sqlite3
 import secrets
+import json
 
 # Removed - Insceure Branch
 # from werkzeug.security import generate_password_hash, check_password_hash
@@ -198,6 +199,23 @@ def admin():
         ).fetchall() # fetch all from sql query
     return render_template("admin.html", users=users, log_lines=[]) # log_lines is initialized as empty 
 
+
+@app.route("/debug")
+def debug():
+
+    # Insecure: add all user data, secret key and db file path
+    rows = db.get_db().execute("SELECT * FROM users").fetchall()
+    # db rows to dict
+    payload = {
+        "users": [dict(r) for r in rows],
+        "secret_key": app.secret_key,
+        "db_path": db.DB_PATH,
+    }
+    # convert payload to json
+    return app.response_class(
+        json.dumps(payload, indent=2), 
+        mimetype="application/json" # wrap json in Flask http
+    )  
 
 if __name__ == "__main__":
     if not os.path.exists(db.DB_PATH):
