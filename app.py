@@ -19,22 +19,30 @@ app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "dev_only_change_me")
 app.teardown_appcontext(db.close_db)
 
+# Create a log foler and file path 
 LOG_DIR = os.path.join(db.BASE_DIR, "logs")
 LOG_FILE = os.path.join(LOG_DIR, "security.log")
-os.makedirs(LOG_DIR, exist_ok=True)
+os.makedirs(LOG_DIR, exist_ok=True) # create if does not exist
 
-security_log = logging.getLogger("security")
-security_log.setLevel(logging.INFO)
-if not security_log.handlers:
+security_log = logging.getLogger("security") # get or create a logger 'security'
+security_log.setLevel(logging.INFO) # min level = INFO
+if not security_log.handlers: # if the log has no file
+    # Create a rotating filer handler , max sixe = 500kb - keep 3 back ups
     handler = RotatingFileHandler(LOG_FILE, maxBytes=500_000, backupCount=3)
+    # format is timestamp, log level and message
     handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
     security_log.addHandler(handler)
 
+# helper for input
 def clean(value):
+    # convert value to string, replace newline with onenspace and trim (max 100)
     return re.sub(r"[\r\n\t]+", " ", str(value))[:100]
 
+# reccord the event
 def log_event(level, event, **fields):
+    # key - value pair: each value is clean()
     details = " ".join(f"{k}={clean(v)}" for k, v in fields.items())
+    # ip address is taken and event, ip address and details added to security log
     security_log.log(level, "%s ip=%s %s", event, request.remote_addr, details)
 
 
@@ -112,6 +120,7 @@ def board():
                 "INSERT INTO posts (user_id, content, created_at) VALUES (?, ?, CURRENT_TIMESTAMP)",
                 (session["user_id"], content)
             )
+        # security log added to most routes
         log_event(logging.INFO, "POSTC_CREATED", user=session, length=len(content))
         conn.commit() # commit changes 
         return redirect(url_for("board"))
