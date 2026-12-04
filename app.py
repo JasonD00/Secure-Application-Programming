@@ -19,6 +19,22 @@ app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "dev_only_change_me")
 app.teardown_appcontext(db.close_db)
 
+# After every request
+# Reference for underating:
+# https://flask.palletsprojects.com/en/stable/web-security/
+# https://cheatsheetseries.owasp.org/cheatsheets/HTTP_Headers_Cheat_Sheet.html
+@app.after_request
+def add_security_headers(response):
+    # restrict resource loading 
+    response.headers["Content-Security-Policy"] = "default-src 'self'"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    # block embedded iframes
+    response.headers["X-Frame-Options"] = "DENY"
+    # limit reffered URL info
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    return response
+
+
 # Create a log foler and file path 
 LOG_DIR = os.path.join(db.BASE_DIR, "logs")
 LOG_FILE = os.path.join(LOG_DIR, "security.log")
