@@ -4,8 +4,11 @@ from flask import Flask, render_template, abort, redirect, flash, request, sessi
 import db
 import sqlite3
 import secrets
-
-
+import time
+from collections import defaultdict
+from logging.handlers import RotatingFileHandler
+import re
+import logging
 # Added Secure Branch
 from werkzeug.security import generate_password_hash, check_password_hash
 from functools import wraps 
@@ -15,6 +18,26 @@ from functools import wraps
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "dev_only_change_me")
 app.teardown_appcontext(db.close_db)
+
+LOG_DIR = os.path.join(db.BASE_DIR, "logs")
+LOG_FILE = os.path.join(LOG_DIR, "security.log")
+os.makedirs(LOG_DIR, exist_ok=True)
+
+security_log = logging.getLogger("security")
+security_log.setLevel(logging.INFO)
+if not security_log.handlers:
+    handler = RotatingFileHandler(LOG_FILE, maxBytes=500_000, backupCount=3)
+    handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
+    security_log.addHandler(handler)
+
+def clean(value):
+    return re.sub(r"[\r\n\t]+", " ", str(value))[:100]
+
+def log_event(level, event, **fields):
+    details = " ".join(f"{k}={clean(v)}" for k, v in fields.items())
+    security_log.log(level, "%s ip=%s %s", event, request.remote_addr, details)
+
+
 
 # Secure branch error handling 
 @app.errorhandler(400)
@@ -32,6 +55,19 @@ def handle_errors(err):
     }
     # look up matchign messages 
     return render_template("error.html", code=code, messages=messages.get(code, "Error")), code
+
+# Rate limiting Config
+MAX_FAIL = 5 # max amount of login
+WINDOW_TIME = 300 # 5 minute timer
+failed_logins = defaultdict(list) # dictionary for mapping IP address with timsetamps 
+
+def failure_nums(ip):
+    now = time.time() # get current timestamp
+    # timestamps are kept within the last 300 sedon
+    failed_logins[ip] = [t for t in failed_logins[ip] if now - t < WINDOW_TIME]
+    # if this is true recent fails >= 5 , otherwsie false 
+    return len(failed_logins[ip]) >= MAX_FAIL
+
 
 def login_required(view):
     @wraps(view)
@@ -76,6 +112,7 @@ def board():
                 "INSERT INTO posts (user_id, content, created_at) VALUES (?, ?, CURRENT_TIMESTAMP)",
                 (session["user_id"], content)
             )
+        log_event(logging.INFO, "POSTC_CREATED", user=session, length=len(content))
         conn.commit() # commit changes 
         return redirect(url_for("board"))
         
@@ -124,6 +161,7 @@ def register():
             return render_template("register.html") # render the template 
 
         # if successfull show message and redirect to "board"\ chanegd to login on sucess 
+        log_event(logging.INFO, "USER_REGISTERED", user=username)
         flash("Account Created. You can now log in")
         return redirect(url_for("login"))
 
@@ -134,8 +172,13 @@ def register():
 def login():
     if request.method == "POST": # if the request is POST
         # get the username and password from the form
+        ip = request.remote_addr
         username = request.form.get("username", "")
         password = request.form.get("password", "")
+
+        # Check here for brute froce attempts
+        if failure_nums(ip): # if true
+            abort(429) # return too many attempts
 
         # Secure addition, previously added on main 
         # user query = select all columns from users where the username = the username, find a match
@@ -157,15 +200,21 @@ def login():
             session["user_id"] = user["id"]
             session["username"] = user["username"]
             session["is_admin"] = bool(user["is_admin"])
+            log_event(logging.INFO, "LOGIN_SUCCESS", user=username)
             flash("Logged in.")
             return redirect(url_for("board"))
 
+        # current timestamp recorded in failed_logins
+        failed_logins[ip].append(time.time())
+        log_event(logging.WARNING, "LOGIN_FAILED", user=username)
         flash("Wrong username or password.")
     return render_template("login.html")
 
 # Routing logout for users 
 @app.route("/logout")
 def logout():
+    if session.get("username"):
+        log_event(logging.INFO, "LOGOUT", user=session["username"])
     session.clear() # clear session
     return redirect(url_for("board")) # return to board
 
@@ -209,7 +258,7 @@ def profile():
     # Secure change, same as main implementation last 4 digits are masked for api_key
     return render_template("profile.html", 
                            user=user,
-                           api_key_display="****" + user["api_key"][-4])
+                           api_key_display="****" + user["api_key"][-4:])
 
 # Routing to admin
 @app.route("/admin")
@@ -218,7 +267,13 @@ def admin():
     users = db.get_db().execute( # connect to db
        "SELECT id, username, email, is_admin from users"
         ).fetchall() # fetch all from sql query
-    return render_template("admin.html", users=users, log_lines=[]) # log_lines is initialized as empty 
+    log_event(logging.INFO, "ADMIN_VIEWED", user=session["username"])
+    try:
+        with open(LOG_FILE) as f:
+            lines = f.readlines()[-50:]
+    except OSError:
+        lines = []
+    return render_template("admin.html", users=users, log_lines=lines) # log_lines is initialized as empty 
 
 
 # Debug route removed totally to help hide sensitive info
